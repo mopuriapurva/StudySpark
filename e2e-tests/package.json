@@ -1,0 +1,16 @@
+{
+  "name": "studyspark-e2e-tests",
+  "version": "1.0.0",
+  "description": "600 E2E Web (Selenium) and Mobile (Appium) tests + Excel report generator for StudySpark",
+  "scripts": {
+    "test:web": "node selenium-tests/tests/login-tests.js",
+    "test:mobile": "node appium-tests/tests/app-tests.js",
+    "report": "node generate-excel.js",
+    "test:all": "node selenium-tests/tests/login-tests.js && node appium-tests/tests/app-tests.js && node generate-excel.js"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "selenium-webdriver": "^4.27.0",
+    "webdriverio": "^9.4.0"
+  }
+}

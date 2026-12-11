@@ -1,0 +1,112 @@
+name: Deploy StudySpark and Run 600 E2E Tests
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-deploy-and-test
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to GitHub Pages
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare static site artifact
+        run: |
+          mkdir -p _site
+          cp index.html styles.css _site/
+          cp -r js _site/
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  test:
+    name: Verify BASE_URL, Run E2E Tests & Generate Excel
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Chrome
+        uses: browser-actions/setup-chrome@v1
+
+      - name: Verify BASE_URL is live
+        env:
+          BASE_URL: ${{ needs.deploy.outputs.page_url }}
+        run: |
+          echo "Verifying BASE_URL=$BASE_URL"
+          for i in $(seq 1 18); do
+            STATUS=$(curl -s -o /tmp/page.html -w "%{http_code}" "$BASE_URL" || echo "000")
+            if [ "$STATUS" = "200" ] && grep -q "StudySpark" /tmp/page.html; then
+              echo "BASE_URL verified HTTP 200 with StudySpark content!"
+              exit 0
+            fi
+            echo "Attempt $i returned status $STATUS; retrying in 5s..."
+            sleep 5
+          done
+          echo "Failed to verify BASE_URL=$BASE_URL"
+          exit 1
+
+      - name: Install E2E test dependencies
+        working-directory: e2e-tests
+        run: npm install
+
+      - name: Run 300 Selenium Web Tests
+        env:
+          BASE_URL: ${{ needs.deploy.outputs.page_url }}
+        working-directory: e2e-tests
+        run: node selenium-tests/tests/login-tests.js
+
+      - name: Run 300 Mobile Appium Tests
+        env:
+          BASE_URL: ${{ needs.deploy.outputs.page_url }}
+        working-directory: e2e-tests
+        run: node appium-tests/tests/app-tests.js
+
+      - name: Generate 600-Test Excel Report
+        if: always()
+        env:
+          BASE_URL: ${{ needs.deploy.outputs.page_url }}
+        working-directory: e2e-tests
+        run: node generate-excel.js
+
+      - name: Upload Test Report & JSON Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: StudySpark-600-Test-Report
+          path: |
+            e2e-tests/StudySpark_600_Test_Report.xlsx
+            e2e-tests/results/
+          retention-days: 30
