@@ -73,7 +73,10 @@ jobs:
       - name: Setup ChromeDriver
         shell: bash
         run: |
-          npx --yes @puppeteer/browsers install chromedriver@stable --path "$RUNNER_TEMP/chrome-browsers"
+          CHROME_VERSION=$(google-chrome --product-version)
+          CHROME_MAJOR=$(echo "$CHROME_VERSION" | cut -d. -f1)
+          echo "Chrome $CHROME_VERSION detected; installing ChromeDriver major $CHROME_MAJOR"
+          npx --yes @puppeteer/browsers install "chromedriver@$CHROME_MAJOR" --path "$RUNNER_TEMP/chrome-browsers"
           CHROMEDRIVER_PATH=$(find "$RUNNER_TEMP/chrome-browsers" -type f -name chromedriver -print -quit)
           test -n "$CHROMEDRIVER_PATH"
           echo "CHROMEDRIVER_PATH=$CHROMEDRIVER_PATH" >> "$GITHUB_ENV"
