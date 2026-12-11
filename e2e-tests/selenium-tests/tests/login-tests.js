@@ -388,7 +388,11 @@ async function runTests() {
     await test('task-list', 'Filter', 'Task search box filters tasks dynamically', async () => {
       await type('#task-search-input', 'Selenium Automated');
       const rows = await driver.findElements(By.css('#task-list .list-row'));
-      assert(rows.length === 1, `Expected 1 filtered row, got ${rows.length}`);
+      const visibleRows = [];
+      for (const row of rows) {
+        if (await row.isDisplayed()) visibleRows.push(row);
+      }
+      assert(visibleRows.length === 1, `Expected 1 visible filtered row, got ${visibleRows.length}`);
       await type('#task-search-input', '');
     });
     await test('task-list', 'Filter', 'Filter HIGH shows only High priority tasks', async () => {

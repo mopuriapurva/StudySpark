@@ -1076,6 +1076,7 @@
 
     setTaskFilter(f) {
       uiState.taskFilter = f;
+      uiState.taskSearch = '';
       App.render();
     },
 
