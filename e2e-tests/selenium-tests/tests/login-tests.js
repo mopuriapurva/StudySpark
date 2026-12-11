@@ -66,6 +66,7 @@ async function runTests() {
   console.log(`[Selenium] Running 300 Web E2E tests against BASE_URL=${baseUrl}`);
 
   const options = new chrome.Options();
+  if (process.env.CHROME_BIN) options.setChromeBinaryPath(process.env.CHROME_BIN);
   options.addArguments(
     '--headless=new',
     '--no-sandbox',
@@ -74,7 +75,11 @@ async function runTests() {
     '--window-size=1280,860'
   );
 
-  const driver = await new Builder().forBrowser('chrome').setChromeOptions(options).build();
+  const builder = new Builder().forBrowser('chrome').setChromeOptions(options);
+  if (process.env.CHROMEDRIVER_PATH) {
+    builder.setChromeService(new chrome.ServiceBuilder(process.env.CHROMEDRIVER_PATH));
+  }
+  const driver = await builder.build();
   const results = [];
   let seq = 0;
 

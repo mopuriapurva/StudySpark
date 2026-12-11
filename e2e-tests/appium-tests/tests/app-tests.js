@@ -107,6 +107,7 @@ async function createMobileSession() {
 
   console.log('[Appium] No local Appium daemon detected; running W3C Mobile Emulation (390x844 Android Touch)');
   const options = new chrome.Options();
+  if (process.env.CHROME_BIN) options.setChromeBinaryPath(process.env.CHROME_BIN);
   options.addArguments(
     '--headless=new',
     '--no-sandbox',
@@ -119,7 +120,11 @@ async function createMobileSession() {
     userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36',
   });
 
-  const selDriver = await new Builder().forBrowser('chrome').setChromeOptions(options).build();
+  const builder = new Builder().forBrowser('chrome').setChromeOptions(options);
+  if (process.env.CHROMEDRIVER_PATH) {
+    builder.setChromeService(new chrome.ServiceBuilder(process.env.CHROMEDRIVER_PATH));
+  }
+  const selDriver = await builder.build();
   return {
     mode: 'Appium-Compatible Mobile WebDriver (390x844 Pixel 7 Emulation)',
     open: (url) => selDriver.get(url),

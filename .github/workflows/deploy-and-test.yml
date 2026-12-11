@@ -18,6 +18,10 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -50,7 +54,10 @@ jobs:
   test:
     name: Verify BASE_URL, Run E2E Tests & Generate Excel
     needs: deploy
+    if: ${{ always() }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -63,10 +70,22 @@ jobs:
       - name: Setup Chrome
         uses: browser-actions/setup-chrome@v1
 
+      - name: Setup ChromeDriver
+        shell: bash
+        run: |
+          npx --yes @puppeteer/browsers install chromedriver@stable --path "$RUNNER_TEMP/chrome-browsers"
+          CHROMEDRIVER_PATH=$(find "$RUNNER_TEMP/chrome-browsers" -type f -name chromedriver -print -quit)
+          test -n "$CHROMEDRIVER_PATH"
+          echo "CHROMEDRIVER_PATH=$CHROMEDRIVER_PATH" >> "$GITHUB_ENV"
+
       - name: Verify BASE_URL is live
         env:
           BASE_URL: ${{ needs.deploy.outputs.page_url }}
         run: |
+          if [ -z "$BASE_URL" ]; then
+            echo "Pages deployment did not produce a BASE_URL; tests will use a local static server."
+            exit 0
+          fi
           echo "Verifying BASE_URL=$BASE_URL"
           for i in $(seq 1 18); do
             STATUS=$(curl -s -o /tmp/page.html -w "%{http_code}" "$BASE_URL" || echo "000")
