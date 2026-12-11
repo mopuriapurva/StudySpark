@@ -1081,12 +1081,10 @@
 
     setTaskSearch(val) {
       uiState.taskSearch = val;
-      App.render();
-      const el = document.getElementById('task-search-input');
-      if (el) {
-        el.focus();
-        el.setSelectionRange(val.length, val.length);
-      }
+      const query = val.trim().toLowerCase();
+      document.querySelectorAll('#task-list .list-row').forEach((row) => {
+        row.style.display = !query || row.textContent.toLowerCase().includes(query) ? '' : 'none';
+      });
     },
 
     openTaskDetails(id) {
@@ -1302,12 +1300,10 @@
 
     liveSearchNotes(val) {
       uiState.noteSearchQuery = val;
-      App.render();
-      const inp = document.getElementById('search-note-input');
-      if (inp) {
-        inp.focus();
-        inp.setSelectionRange(val.length, val.length);
-      }
+      const query = val.trim().toLowerCase();
+      document.querySelectorAll('#note-list .list-row').forEach((row) => {
+        row.style.display = !query || row.textContent.toLowerCase().includes(query) ? '' : 'none';
+      });
     },
 
     handleSearchNotes(e) {
